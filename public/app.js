@@ -245,21 +245,98 @@
         renderList();
     }
 
-    async function exportMidi() {
-        const tracks = INSTRUMENTS.map((i) => ({ note: i.note, steps: pattern[i.id] }));
-        if (!tracks.some((t) => t.steps.includes(true))) {
-            say('Cochez au moins une case avant d\'exporter.');
+    // ---- Copies des fichiers dans l'appli (IndexedDB) ----
+
+    function fileStore(mode, action) {
+        return new Promise((resolve, reject) => {
+            const opening = indexedDB.open('carnetbeats', 1);
+            opening.onupgradeneeded = () => opening.result.createObjectStore('files', { keyPath: 'name' });
+            opening.onerror = () => reject(opening.error);
+            opening.onsuccess = () => {
+                const db = opening.result;
+                const transaction = db.transaction('files', mode);
+                const request = action(transaction.objectStore('files'));
+                transaction.oncomplete = () => { db.close(); resolve(request.result); };
+                transaction.onabort = () => { db.close(); reject(transaction.error); };
+            };
+        });
+    }
+
+    async function renderFiles() {
+        const list = $('files');
+        let files = [];
+        try {
+            files = await fileStore('readonly', (store) => store.getAll());
+        } catch (e) {
+            files = [];
+        }
+        list.textContent = '';
+        if (!files.length) {
+            const li = document.createElement('li');
+            li.textContent = 'Aucun fichier.';
+            list.appendChild(li);
             return;
         }
-        const blob = new Blob([window.buildMidi(Number(tempoInput.value), tracks)], { type: 'audio/midi' });
-        const filename = currentName().replace(/[\\/:*?"<>|]+/g, '-') + '.mid';
+        files.sort((x, y) => y.date - x.date).forEach((file) => {
+            const li = document.createElement('li');
+            const send = document.createElement('button');
+            send.type = 'button';
+            send.className = 'open';
+            send.textContent = file.name;
+            send.setAttribute('aria-label', 'Exporter ' + file.name);
+            send.addEventListener('click', () => deliver(file.blob, file.name));
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.textContent = '✕';
+            remove.setAttribute('aria-label', 'Supprimer ' + file.name);
+            remove.addEventListener('click', async () => {
+                if (confirm('Supprimer « ' + file.name + ' » ?')) {
+                    await fileStore('readwrite', (store) => store.delete(file.name));
+                    renderFiles();
+                }
+            });
+            li.append(send, remove);
+            list.appendChild(li);
+        });
+    }
+
+    // ---- Export ----
+
+    function download(blob, filename) {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        say('Fichier ' + filename + ' exporté.');
+    }
+
+    async function deliver(blob, filename) {
+        const midi = filename.endsWith('.mid');
+
+        // MP3 sur téléphone : feuille de partage (Chrome la refuse pour le MIDI)
+        const data = { files: [new File([blob], filename, { type: blob.type })] };
+        if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare(data)) {
+            try {
+                await navigator.share(data);
+                say(filename + ' partagé.');
+            } catch (e) {
+                if (e.name !== 'AbortError') {
+                    download(blob, filename);
+                }
+            }
+            return;
+        }
 
         // fenêtre « Enregistrer sous » : on choisit l'emplacement
         if (window.showSaveFilePicker) {
             try {
                 const handle = await window.showSaveFilePicker({
                     suggestedName: filename,
-                    types: [{ description: 'Fichier MIDI', accept: { 'audio/midi': ['.mid'] } }]
+                    types: [{
+                        description: midi ? 'Fichier MIDI' : 'Fichier MP3',
+                        accept: { [blob.type]: [midi ? '.mid' : '.mp3'] }
+                    }]
                 });
                 const stream = await handle.createWritable();
                 await stream.write(blob);
@@ -273,22 +350,91 @@
             return;
         }
 
-        // navigateur sans fenêtre de choix : téléchargement
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = filename;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-        say('Fichier ' + link.download + ' exporté.');
+        download(blob, filename);
+    }
+
+    async function keepAndDeliver(blob, extension) {
+        const filename = currentName().replace(/[\\/:*?"<>|]+/g, '-') + extension;
+        try {
+            await fileStore('readwrite', (store) => store.put({ name: filename, blob, date: Date.now() }));
+            renderFiles();
+        } catch (e) {
+            say('Copie impossible dans l\'appli.');
+        }
+        await deliver(blob, filename);
+    }
+
+    function hasSteps() {
+        if (INSTRUMENTS.some((i) => pattern[i.id].includes(true))) {
+            return true;
+        }
+        say('Cochez au moins une case avant d\'exporter.');
+        return false;
+    }
+
+    async function exportMidi() {
+        if (!hasSteps()) {
+            return;
+        }
+        const tracks = INSTRUMENTS.map((i) => ({ note: i.note, steps: pattern[i.id] }));
+        const blob = new Blob([window.buildMidi(Number(tempoInput.value), tracks)], { type: 'audio/midi' });
+        await keepAndDeliver(blob, '.mid');
+    }
+
+    // le beat est rejoué hors écran, avec les mêmes sons que la lecture
+    function renderAudio() {
+        const rate = 44100;
+        const stepDuration = 60 / Number(tempoInput.value) / 4;
+        const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        const offline = new Offline(1, Math.ceil(rate * (STEPS * stepDuration + 0.4)), rate);
+        initAudio();
+        const live = audio;
+        audio = offline;
+        for (let n = 0; n < STEPS; n++) {
+            INSTRUMENTS.forEach((i) => {
+                if (pattern[i.id][n]) {
+                    SOUNDS[i.id](n * stepDuration);
+                }
+            });
+        }
+        audio = live;
+        return offline.startRendering();
+    }
+
+    function encodeMp3(buffer) {
+        const samples = buffer.getChannelData(0);
+        const peak = samples.reduce((max, v) => Math.max(max, Math.abs(v)), 1);
+        const pcm = Int16Array.from(samples, (v) => (v / peak) * 32767);
+        const encoder = new window.lamejs.Mp3Encoder(1, buffer.sampleRate, 128);
+        const parts = [];
+        for (let i = 0; i < pcm.length; i += 1152) {
+            parts.push(encoder.encodeBuffer(pcm.subarray(i, i + 1152)));
+        }
+        parts.push(encoder.flush());
+        return new Blob(parts, { type: 'audio/mpeg' });
+    }
+
+    async function exportMp3() {
+        if (!hasSteps()) {
+            return;
+        }
+        say('Conversion en MP3…');
+        try {
+            await keepAndDeliver(encodeMp3(await renderAudio()), '.mp3');
+        } catch (e) {
+            say('Conversion impossible : ' + e.message);
+        }
     }
 
     buildGrid();
     load(read(DRAFT, { pattern: {} }));
     renderList();
+    renderFiles();
 
     $('play').addEventListener('click', togglePlay);
     $('save').addEventListener('click', save);
     $('export').addEventListener('click', exportMidi);
+    $('export-mp3').addEventListener('click', exportMp3);
     $('clear').addEventListener('click', () => {
         if (confirm('Effacer toutes les cases ?')) {
             pattern = emptyPattern();

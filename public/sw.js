@@ -1,8 +1,8 @@
 /* Carnet de beats - Copyright (c) 2026 Pace Gregory. Tous droits réservés. */
 'use strict';
 
-const CACHE = 'carnetbeats-v2';
-const FILES = ['./', 'index.html', 'app.css', 'app.js', 'midi.js', 'pwa.js',
+const CACHE = 'carnetbeats-v3';
+const FILES = ['./', 'index.html', 'app.css', 'app.js', 'midi.js', 'pwa.js', 'lame.min.js',
     'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (event) => {

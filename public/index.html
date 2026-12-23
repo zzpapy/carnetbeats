@@ -35,6 +35,7 @@
         </div>
         <div class="controls">
             <button type="button" id="export" class="primary">Exporter en MIDI</button>
+            <button type="button" id="export-mp3" class="primary">Convertir en MP3</button>
             <button type="button" id="clear">Tout effacer</button>
         </div>
 
@@ -42,8 +43,12 @@
 
         <h2>Mes beats</h2>
         <ul id="beats" class="beats"></ul>
+
+        <h2>Mes fichiers</h2>
+        <ul id="files" class="beats"></ul>
     </main>
 
+    <script src="lame.min.js"></script>
     <script src="midi.js"></script>
     <script src="app.js"></script>
     <script src="pwa.js"></script>
