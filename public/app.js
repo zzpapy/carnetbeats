@@ -245,16 +245,38 @@
         renderList();
     }
 
-    function exportMidi() {
+    async function exportMidi() {
         const tracks = INSTRUMENTS.map((i) => ({ note: i.note, steps: pattern[i.id] }));
         if (!tracks.some((t) => t.steps.includes(true))) {
             say('Cochez au moins une case avant d\'exporter.');
             return;
         }
         const blob = new Blob([window.buildMidi(Number(tempoInput.value), tracks)], { type: 'audio/midi' });
+        const filename = currentName().replace(/[\\/:*?"<>|]+/g, '-') + '.mid';
+
+        // fenêtre « Enregistrer sous » : on choisit l'emplacement
+        if (window.showSaveFilePicker) {
+            try {
+                const handle = await window.showSaveFilePicker({
+                    suggestedName: filename,
+                    types: [{ description: 'Fichier MIDI', accept: { 'audio/midi': ['.mid'] } }]
+                });
+                const stream = await handle.createWritable();
+                await stream.write(blob);
+                await stream.close();
+                say('Fichier ' + handle.name + ' enregistré.');
+            } catch (e) {
+                if (e.name !== 'AbortError') {
+                    say('Enregistrement impossible : ' + e.message);
+                }
+            }
+            return;
+        }
+
+        // navigateur sans fenêtre de choix : téléchargement
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
-        link.download = currentName().replace(/[\\/:*?"<>|]+/g, '-') + '.mid';
+        link.download = filename;
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
         say('Fichier ' + link.download + ' exporté.');
