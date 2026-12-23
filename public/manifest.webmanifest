@@ -1,0 +1,13 @@
+{
+    "name": "Carnet de beats",
+    "short_name": "Beats",
+    "lang": "fr",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "background_color": "#1d2126",
+    "theme_color": "#1d2126",
+    "icons": [
+        { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    ]
+}

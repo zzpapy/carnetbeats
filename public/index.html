@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#1d2126">
+    <title>Carnet de beats</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <link rel="stylesheet" href="app.css">
+</head>
+<body>
+    <div id="install" class="install" hidden>
+        <span id="install-text">Installer l'appli Carnet de beats</span>
+        <button type="button" id="install-btn">Installer</button>
+        <button type="button" id="install-close" aria-label="Fermer">✕</button>
+    </div>
+
+    <main>
+        <h1>Carnet de beats</h1>
+
+        <div class="controls">
+            <button type="button" id="play" class="primary">▶ Lecture</button>
+            <label class="tempo">Tempo <output id="tempo-value">130</output>
+                <input type="range" id="tempo" min="60" max="200" value="130">
+            </label>
+        </div>
+
+        <div id="grid" class="grid"></div>
+
+        <div class="controls">
+            <input type="text" id="name" maxlength="40" placeholder="Ex. : mon premier beat">
+            <button type="button" id="save">Enregistrer</button>
+        </div>
+        <div class="controls">
+            <button type="button" id="export" class="primary">Exporter en MIDI</button>
+            <button type="button" id="clear">Tout effacer</button>
+        </div>
+
+        <p id="message" class="message" role="status"></p>
+
+        <h2>Mes beats</h2>
+        <ul id="beats" class="beats"></ul>
+    </main>
+
+    <script src="midi.js"></script>
+    <script src="app.js"></script>
+    <script src="pwa.js"></script>
+</body>
+</html>
