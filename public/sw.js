@@ -1,7 +1,7 @@
 /* Carnet de beats - Copyright (c) 2026 Pace Gregory. Tous droits réservés. */
 'use strict';
 
-const CACHE = 'carnetbeats-v4';
+const CACHE = 'carnetbeats-v5';
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'midi.js', 'pwa.js', 'cloud.js', 'lame.min.js',
     'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 

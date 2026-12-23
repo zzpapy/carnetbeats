@@ -10,6 +10,13 @@
         { id: 'clap', label: 'Clap', note: 39 },
         { id: 'hihat', label: 'Hi-hat', note: 42 },
         { id: 'snare', label: 'Snare', note: 38 },
+        { id: 'openhat', label: 'Hi-hat ouvert', note: 46 },
+        { id: 'tomlow', label: 'Tom grave', note: 45 },
+        { id: 'tomhigh', label: 'Tom aigu', note: 50 },
+        { id: 'rim', label: 'Rimshot', note: 37 },
+        { id: 'cowbell', label: 'Cloche', note: 56 },
+        { id: 'shaker', label: 'Shaker', note: 70 },
+        { id: 'crash', label: 'Crash', note: 49 },
     ];
 
     const $ = (id) => document.getElementById(id);
@@ -103,7 +110,7 @@
     function initAudio() {
         if (!audio) {
             audio = new (window.AudioContext || window.webkitAudioContext)();
-            noise = audio.createBuffer(1, audio.sampleRate / 2, audio.sampleRate);
+            noise = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
             const data = noise.getChannelData(0);
             for (let i = 0; i < data.length; i++) {
                 data[i] = Math.random() * 2 - 1;
@@ -145,6 +152,13 @@
         clap: (t) => [0, 0.012, 0.024].forEach((d) => burst(t + d, 'bandpass', 1500, 0.5, 0.12)),
         hihat: (t) => burst(t, 'highpass', 7000, 0.3, 0.05),
         snare: (t) => { burst(t, 'highpass', 1800, 0.45, 0.18); tone(t, 220, 160, 0.4, 0.1); },
+        openhat: (t) => burst(t, 'highpass', 7000, 0.28, 0.35),
+        tomlow: (t) => tone(t, 130, 70, 0.7, 0.3),
+        tomhigh: (t) => tone(t, 260, 150, 0.6, 0.22),
+        rim: (t) => { tone(t, 1700, 1500, 0.35, 0.03); burst(t, 'bandpass', 3000, 0.4, 0.03); },
+        cowbell: (t) => { tone(t, 800, 790, 0.3, 0.25); tone(t, 540, 535, 0.3, 0.25); },
+        shaker: (t) => burst(t, 'bandpass', 5500, 0.35, 0.08),
+        crash: (t) => burst(t, 'highpass', 4000, 0.35, 1.2),
     };
 
     // ---- Lecture ----
@@ -401,8 +415,9 @@
     function renderAudio() {
         const rate = 44100;
         const stepDuration = 60 / Number(tempoInput.value) / 4;
+        const tail = pattern.crash.includes(true) ? 1.2 : 0.4;   // laisse finir la cymbale
         const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-        const offline = new Offline(1, Math.ceil(rate * (STEPS * stepDuration + 0.4)), rate);
+        const offline = new Offline(1, Math.ceil(rate * (STEPS * stepDuration + tail)), rate);
         initAudio();
         const live = audio;
         audio = offline;
