@@ -18,7 +18,7 @@
         { id: 'shaker', label: 'Shaker', note: 70 },
         { id: 'crash', label: 'Crash', note: 49 },
     ];
-
+ 
     const $ = (id) => document.getElementById(id);
     const grid = $('grid');
     const tempoInput = $('tempo');
