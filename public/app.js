@@ -3,6 +3,7 @@
 
 (function () {
     const STEPS = 16;
+    const MP3_LOOPS = 8;   // passages du motif dans le MP3 (16 s à 120 BPM)
     const STORE = 'carnetbeats.v1';
     const DRAFT = 'carnetbeats.brouillon';
     const INSTRUMENTS = [
@@ -18,7 +19,7 @@
         { id: 'shaker', label: 'Shaker', note: 70 },
         { id: 'crash', label: 'Crash', note: 49 },
     ];
- 
+
     const $ = (id) => document.getElementById(id);
     const grid = $('grid');
     const tempoInput = $('tempo');
@@ -417,13 +418,13 @@
         const stepDuration = 60 / Number(tempoInput.value) / 4;
         const tail = pattern.crash.includes(true) ? 1.2 : 0.4;   // laisse finir la cymbale
         const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-        const offline = new Offline(1, Math.ceil(rate * (STEPS * stepDuration + tail)), rate);
+        const offline = new Offline(1, Math.ceil(rate * (MP3_LOOPS * STEPS * stepDuration + tail)), rate);
         initAudio();
         const live = audio;
         audio = offline;
-        for (let n = 0; n < STEPS; n++) {
+        for (let n = 0; n < MP3_LOOPS * STEPS; n++) {
             INSTRUMENTS.forEach((i) => {
-                if (pattern[i.id][n]) {
+                if (pattern[i.id][n % STEPS]) {
                     SOUNDS[i.id](n * stepDuration);
                 }
             });
@@ -466,13 +467,15 @@
     $('save').addEventListener('click', save);
     $('export').addEventListener('click', exportMidi);
     $('export-mp3').addEventListener('click', exportMp3);
-    $('clear').addEventListener('click', () => {
+    function clearGrid() {
         if (confirm('Effacer toutes les cases ?')) {
             pattern = emptyPattern();
             paint();
             saveDraft();
         }
-    });
+    }
+    $('clear').addEventListener('click', clearGrid);
+    $('reset').addEventListener('click', clearGrid);
     tempoInput.addEventListener('input', () => {
         $('tempo-value').textContent = tempoInput.value;
         saveDraft();
