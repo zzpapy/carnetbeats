@@ -353,7 +353,7 @@
         download(blob, filename);
     }
 
-    async function keepAndDeliver(blob, extension) {
+    async function keepCopy(blob, extension) {
         const filename = currentName().replace(/[\\/:*?"<>|]+/g, '-') + extension;
         try {
             await fileStore('readwrite', (store) => store.put({ name: filename, blob, date: Date.now() }));
@@ -361,7 +361,11 @@
         } catch (e) {
             say('Copie impossible dans l\'appli.');
         }
-        await deliver(blob, filename);
+        return filename;
+    }
+
+    async function keepAndDeliver(blob, extension) {
+        await deliver(blob, await keepCopy(blob, extension));
     }
 
     function hasSteps() {
@@ -372,14 +376,26 @@
         return false;
     }
 
+    function midiBlob() {
+        const tracks = INSTRUMENTS.map((i) => ({ note: i.note, steps: pattern[i.id] }));
+        return new Blob([window.buildMidi(Number(tempoInput.value), tracks)], { type: 'audio/midi' });
+    }
+
     async function exportMidi() {
         if (!hasSteps()) {
             return;
         }
-        const tracks = INSTRUMENTS.map((i) => ({ note: i.note, steps: pattern[i.id] }));
-        const blob = new Blob([window.buildMidi(Number(tempoInput.value), tracks)], { type: 'audio/midi' });
-        await keepAndDeliver(blob, '.mid');
+        await keepAndDeliver(midiBlob(), '.mid');
     }
+
+    // utilisé par cloud.js
+    window.beatMidi = async () => {
+        if (!hasSteps()) {
+            return null;
+        }
+        const blob = midiBlob();
+        return { name: await keepCopy(blob, '.mid'), blob };
+    };
 
     // le beat est rejoué hors écran, avec les mêmes sons que la lecture
     function renderAudio() {

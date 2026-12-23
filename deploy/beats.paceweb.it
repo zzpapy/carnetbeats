@@ -1,6 +1,4 @@
 server {
-    listen 80;
-    listen [::]:80;
     server_name beats.paceweb.it;
 
     root /var/www/carnetbeats/public;
@@ -10,7 +8,35 @@ server {
         add_header Cache-Control "no-cache";
     }
 
+    # relais vers Mon cloud (WebDAV) : même origine pour l'appli, rien à changer côté cloud
+    location /dav {
+        proxy_pass https://cloud.paceweb.it;
+        proxy_ssl_server_name on;
+        proxy_ssl_name cloud.paceweb.it;
+        proxy_set_header Host cloud.paceweb.it;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_hide_header WWW-Authenticate;
+        client_max_body_size 10m;
+    }
+
     location / {
         try_files $uri $uri/ =404;
     }
+
+    listen [::]:443 ssl;
+    listen 443 ssl;
+    ssl_certificate /etc/letsencrypt/live/beats.paceweb.it/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/beats.paceweb.it/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name beats.paceweb.it;
+
+    return 301 https://$host$request_uri;
 }

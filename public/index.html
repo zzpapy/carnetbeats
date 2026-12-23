@@ -35,6 +35,7 @@
         </div>
         <div class="controls">
             <button type="button" id="export" class="primary">Exporter en MIDI</button>
+            <button type="button" id="export-cloud" class="primary">MIDI vers Mon cloud</button>
             <button type="button" id="export-mp3" class="primary">Convertir en MP3</button>
             <button type="button" id="clear">Tout effacer</button>
         </div>
@@ -48,9 +49,29 @@
         <ul id="files" class="beats"></ul>
     </main>
 
+    <dialog id="cloud" class="cloud">
+        <h2>Mon cloud</h2>
+        <form id="cloud-login" hidden>
+            <input type="email" id="cloud-email" autocomplete="username" placeholder="Ex. : prenom@exemple.fr" required>
+            <input type="password" id="cloud-password" autocomplete="current-password" placeholder="Mot de passe Mon cloud" required>
+            <button type="submit" class="primary">Se connecter</button>
+        </form>
+        <div id="cloud-browse" hidden>
+            <p id="cloud-path"></p>
+            <ul id="cloud-folders" class="beats"></ul>
+            <div class="controls">
+                <button type="button" id="cloud-save" class="primary">Enregistrer ici</button>
+                <button type="button" id="cloud-logout">Oublier mon compte</button>
+            </div>
+        </div>
+        <p id="cloud-info" class="message" role="status"></p>
+        <button type="button" id="cloud-close">Fermer</button>
+    </dialog>
+
     <script src="lame.min.js"></script>
     <script src="midi.js"></script>
     <script src="app.js"></script>
+    <script src="cloud.js"></script>
     <script src="pwa.js"></script>
 </body>
 </html>
