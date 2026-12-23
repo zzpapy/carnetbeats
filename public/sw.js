@@ -1,9 +1,9 @@
 /* Carnet de beats - Copyright (c) 2026 Pace Gregory. Tous droits réservés. */
 'use strict';
 
-const CACHE = 'carnetbeats-v1';
+const CACHE = 'carnetbeats-v2';
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'midi.js', 'pwa.js',
-    'manifest.webmanifest', 'icon.svg'];
+    'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));
